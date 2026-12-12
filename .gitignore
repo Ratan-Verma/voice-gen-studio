@@ -1,0 +1,11 @@
+.env
+outputs/
+__pycache__/
+*.pyc
+.venv/
+
+# Personal data: stays on your PC, never uploaded
+history.json
+my_voices.json
+my_presets.json
+my_pronunciations.json

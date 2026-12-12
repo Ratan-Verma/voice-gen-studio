@@ -1,0 +1,6 @@
+gradio>=5.0,<6
+edge-tts>=7.0
+kokoro-onnx>=0.4
+imageio-ffmpeg>=0.5
+mutagen>=1.47
+python-dotenv>=1.0

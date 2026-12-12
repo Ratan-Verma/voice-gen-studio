@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Voice Gen Studio logo">
+  <rect width="64" height="64" rx="14" fill="#1F6B45"/>
+  <rect x="25" y="11" width="14" height="24" rx="7" fill="#FFFFFF"/>
+  <path d="M29 18.5h6M29 23h6M29 27.5h6" stroke="#1F6B45" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M19.5 29.5a12.5 12.5 0 0 0 25 0" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M32 42.5v7.5M25.5 51h13" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M12.5 21v12M51.5 21v12" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity=".8"/>
+  <path d="M6.5 25v4M57.5 25v4" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity=".5"/>
+  <circle cx="53" cy="11" r="5" fill="#E5483A" stroke="#1F6B45" stroke-width="2"/>
+</svg>
