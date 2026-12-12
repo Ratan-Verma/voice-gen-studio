@@ -14,7 +14,10 @@ No sign-up. No API keys. No credits. No monthly plan. Paste a script, get an **M
 ![Works offline](https://img.shields.io/badge/works-offline-1F6B45)
 ![46 voices](https://img.shields.io/badge/voices-46-1F6B45)
 
-<img src="docs/screenshots/studio.png" alt="The Studio: paste a script, pick a voice, generate" width="900">
+<a href="docs/demo.mp4"><img src="docs/demo-preview.gif" alt="Demo: typing a script and generating a voiceover in Voice Gen Studio" width="900"></a>
+
+**▶ [Watch the full demo with sound (1:50)](docs/demo.mp4)**: write a script, generate it, build a voice, voice a whole course in one batch.<br>
+<sub>The narration in the demo was voiced by Voice Gen Studio itself.</sub>
 
 </div>
 
@@ -49,6 +52,8 @@ Text-to-speech tools are usually paid per character, locked behind a subscriptio
 - 👓 **Easy on the eyes.** Large, high-contrast interface with light and dark themes.
 
 ## Screenshots
+
+<img src="docs/screenshots/studio.png" alt="The Studio: paste a script, pick a voice, generate" width="100%">
 
 <table>
 <tr>
