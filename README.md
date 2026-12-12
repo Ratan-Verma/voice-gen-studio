@@ -14,9 +14,9 @@ No sign-up. No API keys. No credits. No monthly plan. Paste a script, get an **M
 ![Works offline](https://img.shields.io/badge/works-offline-1F6B45)
 ![46 voices](https://img.shields.io/badge/voices-46-1F6B45)
 
-<a href="docs/demo.mp4"><img src="docs/demo-preview.gif" alt="Demo: typing a script and generating a voiceover in Voice Gen Studio" width="900"></a>
+<a href="https://github.com/Ratan-Verma/voice-gen-studio/raw/main/docs/demo.mp4"><img src="docs/demo-preview.gif" alt="Demo: typing a script and generating a voiceover in Voice Gen Studio" width="900"></a>
 
-**▶ [Watch the full demo with sound (1:50)](docs/demo.mp4)**: write a script, generate it, build a voice, voice a whole course in one batch.<br>
+**▶ [Download the full demo with sound (1:50, MP4)](https://github.com/Ratan-Verma/voice-gen-studio/raw/main/docs/demo.mp4)**: write a script, generate it, build a voice, voice a whole course in one batch.<br>
 <sub>The narration in the demo was voiced by Voice Gen Studio itself.</sub>
 
 </div>
