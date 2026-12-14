@@ -80,6 +80,7 @@ _ICONS = {
     "star": "<path d='m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z' stroke-linejoin='round'/>",
     "theme": "<circle cx='12' cy='12' r='8.5'/><path d='M12 3.5v17a8.5 8.5 0 0 0 0-17z' fill='black'/>",
     "check": "<path d='M20 6 9 17l-5-5' stroke-linecap='round' stroke-linejoin='round'/>",
+    "music": "<path d='M9 18V5l11-2v13' stroke-linejoin='round'/><circle cx='6.5' cy='18' r='2.5'/><circle cx='17.5' cy='16' r='2.5'/>",
 }
 
 
@@ -257,6 +258,8 @@ input[type=range] { accent-color: var(--accent); }
 .picklist input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
 
 /* engine switch: two equal halves of one control */
+.music-row { flex-wrap: wrap !important; gap: var(--gap, 10px) !important; }
+.music-row > * { flex: 1 1 180px !important; min-width: 0 !important; }
 .switch .wrap { display: grid !important; grid-template-columns: 1fr 1fr; gap: 0 !important;
   border: 1.5px solid var(--line-strong); border-radius: var(--radius-s); overflow: hidden; }
 .switch label { justify-content: center; min-height: var(--control-h); border: 0 !important; border-radius: 0 !important;

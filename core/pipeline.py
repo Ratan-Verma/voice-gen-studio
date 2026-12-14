@@ -64,8 +64,9 @@ def _write_srt(cues, path: Path) -> None:
 def generate(script: str, settings: VoiceSettings, engine, name: str = "",
              preview: bool = False, progress: Progress | None = None,
              audio_dir: Path | None = None, srt_dir: Path | None = None,
-             exact_name: str | None = None) -> Result:
-    """audio_dir/srt_dir: where to save (default: outputs). exact_name: file name without a timestamp."""
+             exact_name: str | None = None, music=None) -> Result:
+    """audio_dir/srt_dir: where to save (default: outputs). exact_name: file name without a timestamp.
+    music: optional core.music.Music, mixed softly under the voice."""
     progress = progress or (lambda f, m: None)
     segments = build_segments(script)
     if preview:
@@ -139,7 +140,13 @@ def generate(script: str, settings: VoiceSettings, engine, name: str = "",
             folder.mkdir(parents=True, exist_ok=True)
             base = folder / (exact_name or f"{_safe_name(name)}_{stamp}")
         mp3 = base.with_suffix(".mp3")
-        audio.concat(parts, mp3)
+        if music is None:
+            audio.concat(parts, mp3)
+        else:
+            voice_only = work / "voice_only.mp3"
+            audio.concat(parts, voice_only)
+            progress(0.96, f"Adding background music: {music.name}")
+            audio.add_music(voice_only, music.path, mp3, music.volume, music.duck)
 
         srt = None
         seconds = audio.duration(mp3)

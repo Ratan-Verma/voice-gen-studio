@@ -9,3 +9,10 @@ history.json
 my_voices.json
 my_presets.json
 my_pronunciations.json
+
+# Your music tracks stay on your PC
+music/*
+!music/README.txt
+
+# Portable zip builds
+*.zip

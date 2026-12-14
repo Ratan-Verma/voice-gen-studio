@@ -23,6 +23,7 @@ load_dotenv(ROOT / ".env")
 import gradio as gr  # noqa: E402
 
 from core import history, presets, profiles, projects, pronounce, samples, scriptmeta  # noqa: E402
+from core import music as bgm  # noqa: E402
 from core.pipeline import OUTPUT_DIR, PREVIEW_DIR, generate  # noqa: E402
 from core.text import estimate_seconds, format_duration, word_count  # noqa: E402
 from core.voices import (DELIVERIES, EDGE, ENGINE_NAMES, GENDERS, INTENSITIES,  # noqa: E402
@@ -130,7 +131,7 @@ def profile_html(name):
             f"<dl class='strip'>{strip}</dl>")
 
 
-def result_html(res, profile_name, s, preview):
+def result_html(res, profile_name, s, preview, music=None):
     v = s.voice
     title = "Preview ready" if preview else "Voiceover ready"
     where = ("Previews are temporary and stay out of your outputs folder." if preview
@@ -138,7 +139,8 @@ def result_html(res, profile_name, s, preview):
     return (f"<div class='result-head'><span class='tally{' preview' if preview else ''}'></span>"
             f"<h2>{title}</h2></div>"
             f"<p class='result-meta'><b>{format_duration(res.seconds)}</b> long, voiced by <b>{profile_name}</b> "
-            f"({v.name}, {s.tone.lower()}, {s.delivery.lower()}). {where}</p>")
+            f"({v.name}, {s.tone.lower()}, {s.delivery.lower()})"
+            f"{f', with <b>{music.name}</b> as background music' if music else ''}. {where}</p>")
 
 
 def profile_choices():
@@ -266,8 +268,16 @@ def on_upload(file):
     return read_text_file(file) if file else gr.update()
 
 
-def run(script, profile_name, file_name, preview, progress=gr.Progress()):
+def _music(track, volume, duck):
+    try:
+        return bgm.pick(track, volume, duck)
+    except ValueError as e:
+        raise gr.Error(str(e))
+
+
+def run(script, profile_name, file_name, preview, track=None, volume=None, duck=None, progress=gr.Progress()):
     cfg = scriptmeta.parse(script or "")
+    music = _music(track, volume, duck)
     body = scriptmeta.strip_block(script or "")
     if not body.strip():
         raise gr.Error("The script is empty.")
@@ -288,7 +298,7 @@ def run(script, profile_name, file_name, preview, progress=gr.Progress()):
         if hasattr(eng, "download_model"):
             eng.download_model(lambda m: progress(0.01, desc=m))
         res = generate(body, s, eng, name=file_name or cfg.get("title", ""), preview=preview,
-                       progress=lambda f, m: progress(f, desc=m))
+                       progress=lambda f, m: progress(f, desc=m), music=music)
     except gr.Error:
         raise
     except Exception as e:
@@ -298,21 +308,58 @@ def run(script, profile_name, file_name, preview, progress=gr.Progress()):
                      "created": datetime.now().isoformat(timespec="seconds"),
                      "profile": p["name"], "engine": p["engine"], "voice_name": s.voice.name,
                      "tone": s.tone, "delivery": s.delivery, "speed": s.speed, "pitch": s.pitch,
-                     "script": body})
+                     "music": music.name if music else "", "script": body})
         gr.Info(f"Voiceover ready: {format_duration(res.seconds)} long.")
     files = [str(x) for x in (res.mp3, res.srt) if x]
     current = {"mp3": str(res.mp3), "preview": preview}
     label = "Delete this preview" if preview else "Delete this voiceover"
-    return (str(res.mp3), files, result_html(res, p["name"], s, preview), current,
+    return (str(res.mp3), files, result_html(res, p["name"], s, preview, music), current,
             gr.update(visible=True, value=label), gr.update(visible=False))
 
 
-def run_preview(script, profile_name, file_name, progress=gr.Progress()):
-    return run(script, profile_name, file_name, True, progress)
+def run_preview(script, profile_name, file_name, track, volume, duck, progress=gr.Progress()):
+    return run(script, profile_name, file_name, True, track, volume, duck, progress)
 
 
-def run_full(script, profile_name, file_name, progress=gr.Progress()):
-    return run(script, profile_name, file_name, False, progress)
+def run_full(script, profile_name, file_name, track, volume, duck, progress=gr.Progress()):
+    return run(script, profile_name, file_name, False, track, volume, duck, progress)
+
+
+# ================================================================ background music
+def on_music_track(track):
+    return gr.update(visible=bool(track) and track != bgm.NONE)
+
+
+def on_music_add(file):
+    """Copy an uploaded track into the music folder and select it (the other tab's list updates too)."""
+    if not file:
+        return gr.update(), gr.update(), gr.update()
+    try:
+        name = bgm.add(file)
+    except ValueError as e:
+        raise gr.Error(str(e))
+    gr.Info(f"Added '{name}' to your music.")
+    return (gr.update(choices=bgm.choices(), value=name), gr.update(choices=bgm.choices()),
+            gr.update(visible=True))
+
+
+def music_lists():
+    return gr.update(choices=bgm.choices()), gr.update(choices=bgm.choices())
+
+
+def music_sheet():
+    """The 'Background music' panel, used on the Studio and Batch tabs."""
+    with gr.Column(elem_classes="sheet"):
+        head(None, "Background music", "Optional. Plays softly under the voice.")
+        with gr.Row(equal_height=True, elem_classes="music-row"):
+            track = gr.Dropdown(bgm.choices(), value=bgm.NONE, show_label=False, label="Music track",
+                                container=False, scale=3, min_width=0)
+            add = gr.UploadButton("Add music", file_types=list(bgm.EXTENSIONS), file_count="single",
+                                  elem_classes="ic ic-music", scale=2, min_width=0)
+        with gr.Column(visible=False, elem_classes="music-opts") as opts:
+            volume = gr.Slider(*bgm.VOLUME_RANGE, value=bgm.DEFAULT_VOLUME, step=1, label="Music volume (%)")
+            duck = gr.Checkbox(value=True, label="Lower the music while the voice speaks")
+    return track, add, volume, duck, opts
 
 
 def on_delete_current(current):
@@ -403,8 +450,10 @@ def on_batch_tab(batch_voice, mode, project):
             gr.update(choices=projects.list_projects()), dest_html(mode, project))
 
 
-def batch_run(files, pasted, batch_voice, mode, project, progress=gr.Progress()):
+def batch_run(files, pasted, batch_voice, mode, project, track=None, volume=None, duck=None,
+              progress=gr.Progress()):
     items = batch_collect(files, pasted)
+    music = _music(track, volume, duck)
     if not items:
         raise gr.Error("Add at least one script: upload .txt files or paste scripts.")
     if len(items) > projects.MAX_BATCH:
@@ -435,7 +484,7 @@ def batch_run(files, pasted, batch_voice, mode, project, progress=gr.Progress())
                 raise ValueError(msg)
             if hasattr(eng, "download_model"):
                 eng.download_model(lambda m: progress(i / n, desc=m))
-            res = generate(body, s, eng, audio_dir=audio_dir, srt_dir=srt_dir, exact_name=fname,
+            res = generate(body, s, eng, audio_dir=audio_dir, srt_dir=srt_dir, exact_name=fname, music=music,
                            progress=lambda f, m, i=i: progress((i + f) / n, desc=f"{fname} ({i + 1} of {n}): {m}"))
         except Exception as e:
             results.append([i + 1, fname, "–", f"Failed: {e}"])
@@ -448,7 +497,7 @@ def batch_run(files, pasted, batch_voice, mode, project, progress=gr.Progress())
                      "created": datetime.now().isoformat(timespec="seconds"), "project": name,
                      "profile": p["name"], "engine": p["engine"], "voice_name": s.voice.name,
                      "tone": s.tone, "delivery": s.delivery, "speed": s.speed, "pitch": s.pitch,
-                     "script": body})
+                     "music": music.name if music else "", "script": body})
     where = f"outputs\\{name}" if name else "outputs"
     failed = n - ok_count
     tally = "" if not failed else " preview"
@@ -456,7 +505,8 @@ def batch_run(files, pasted, batch_voice, mode, project, progress=gr.Progress())
     extra = f" {failed} failed; see the list below." if failed else ""
     summary = (f"<div class='result-head'><span class='tally{tally}'></span><h2>{title}</h2></div>"
                f"<p class='result-meta'><b>{format_duration(total_sec)}</b> of audio saved in "
-               f"<code>{where}</code>.{extra}</p>")
+               f"<code>{where}</code>"
+               f"{f', with <b>{music.name}</b> as background music' if music else ''}.{extra}</p>")
     gr.Info(f"Batch finished: {ok_count} of {n} ready.")
     folder = str(audio_dir.parent if name else OUTPUT_DIR)
     return (gr.update(value=results, visible=True), summary, gr.update(value=out_files or None, visible=True),
@@ -607,6 +657,8 @@ def hist_select(items, evt: gr.SelectData):
     details = (f"**{m.get('name', '')}**, {format_duration(m.get('seconds', 0))} long  \n"
                f"Voice: {m.get('profile') or m.get('voice_name') or 'unknown'}. "
                f"Tone: {m.get('tone', 'unknown')}. Style: {m.get('delivery', 'unknown')}.")
+    if m.get("music"):
+        details += f" Music: {m['music']}."
     if preview:
         details += f"\n\n> {preview.replace(chr(10), chr(10) + '> ')}"
     return idx, m["mp3"], history.files_for(m), details, gr.update(visible=False)
@@ -741,6 +793,7 @@ def build_ui():
                             hear_audio = gr.Audio(label="Voice sample", autoplay=True, visible=False,
                                                   interactive=False, type="filepath", elem_classes="well")
 
+                        studio_track, studio_add, studio_vol, studio_duck, studio_mopts = music_sheet()
                         with gr.Column(elem_classes="sheet"):
                             head(3, "Generate", "Preview a short clip first, or make the full voiceover.")
                             file_name = gr.Textbox(label="File name (optional)", placeholder="my_voiceover",
@@ -794,6 +847,7 @@ def build_ui():
                             batch_voice = gr.Dropdown(profile_choices(), value=start_voice, show_label=False,
                                                       label="Batch voice", container=False)
                             batch_voice_card = gr.HTML(profile_html(start_voice))
+                        batch_track, batch_add, batch_vol, batch_duck, batch_mopts = music_sheet()
                         with gr.Column(elem_classes="sheet"):
                             head(3, "Save to", "The outputs folder, or a project folder inside it.")
                             save_mode = gr.Radio([SAVE_DEFAULT, SAVE_PROJECT], value=SAVE_DEFAULT, show_label=False,
@@ -982,8 +1036,16 @@ def build_ui():
         # studio: generate + result
         hist_outs = [hist_items, hist_table, hist_summary, hist_idx, del_confirm]
         res_outs = [player, files, result, current, del_cur_btn, del_cur_confirm]
-        preview_btn.click(run_preview, [script, studio_voice, file_name], res_outs)
-        gen_btn.click(run_full, [script, studio_voice, file_name], res_outs).then(hist_refresh, None, hist_outs)
+        studio_music = [studio_track, studio_vol, studio_duck]
+        preview_btn.click(run_preview, [script, studio_voice, file_name, *studio_music], res_outs)
+        gen_btn.click(run_full, [script, studio_voice, file_name, *studio_music], res_outs
+                      ).then(hist_refresh, None, hist_outs)
+
+        # background music (shared library, both tabs)
+        studio_track.change(on_music_track, studio_track, studio_mopts)
+        batch_track.change(on_music_track, batch_track, batch_mopts)
+        studio_add.upload(on_music_add, studio_add, [studio_track, batch_track, studio_mopts])
+        batch_add.upload(on_music_add, batch_add, [batch_track, studio_track, batch_mopts])
         del_cur_btn.click(lambda: gr.update(visible=True), None, del_cur_confirm)
         del_cur_no.click(lambda: gr.update(visible=False), None, del_cur_confirm)
         del_cur_yes.click(on_delete_current, current, res_outs).then(hist_refresh, None, hist_outs)
@@ -1027,7 +1089,8 @@ def build_ui():
         batch_project.change(dest_html, [save_mode, batch_project], batch_dest)
         batch_tab.select(on_batch_tab, [batch_voice, save_mode, batch_project],
                          [batch_voice, batch_voice_card, batch_project, batch_dest])
-        batch_btn.click(batch_run, [batch_files, batch_text, batch_voice, save_mode, batch_project],
+        batch_btn.click(batch_run, [batch_files, batch_text, batch_voice, save_mode, batch_project,
+                                    batch_track, batch_vol, batch_duck],
                         [batch_results, batch_summary, batch_out, batch_folder, batch_project, batch_dest]
                         ).then(hist_refresh, None, hist_outs)
         batch_open.click(open_folder, batch_folder)
@@ -1043,6 +1106,7 @@ def build_ui():
         # on page load: latest voices, default voice, editor filled with it
         demo.load(on_load, None, [studio_voice, studio_card, lab_list, lab_card, data_html, *LAB_OUT])
         demo.load(hist_refresh, None, hist_outs)
+        demo.load(music_lists, None, [studio_track, batch_track])
     return demo
 
 
@@ -1056,6 +1120,7 @@ def main():
     OUTPUT_DIR.mkdir(exist_ok=True)
     PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
     samples.SAMPLE_DIR.mkdir(parents=True, exist_ok=True)
+    bgm.MUSIC_DIR.mkdir(exist_ok=True)
     host = "0.0.0.0" if args.lan else "127.0.0.1"
     auth = None
     if args.lan and os.getenv("APP_PASSWORD"):

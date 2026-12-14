@@ -48,6 +48,7 @@ Text-to-speech tools are usually paid per character, locked behind a subscriptio
 - 🗣️ **Pronunciation dictionary.** Teach it once that `ITIL` is "eye-till". The subtitles keep your spelling.
 - 💾 **Saved voices.** Build a voice once ("Course Host") and reuse it everywhere, so every video sounds consistent.
 - 🤖 **Works with ChatGPT, Claude and Gemini.** The included script guide makes any AI write scripts in this app's format, voice settings included.
+- 🎵 **Background music.** Add a track once and it plays softly under any voiceover, single or batch. Short tracks repeat seamlessly, long ones are trimmed, and the music dips automatically while the voice speaks.
 - 📝 **Subtitles included.** Every voiceover comes with a timed `.srt` file.
 - 👓 **Easy on the eyes.** Large, high-contrast interface with light and dark themes.
 
@@ -110,18 +111,29 @@ About **160 words make one minute**. Each voiceover can be up to 10 minutes long
 
 ## Full user guide
 
-📘 **[Voice Gen Studio - User Guide.pdf](Voice%20Gen%20Studio%20-%20User%20Guide.pdf)**: 22 friendly pages covering every feature and every voice, tones with examples, how speed and pitch change the sound, batch mode, project folders, troubleshooting, and a one-page cheat sheet.
+📘 **[Voice Gen Studio - User Guide.pdf](Voice%20Gen%20Studio%20-%20User%20Guide.pdf)**: 24 friendly pages covering every feature and every voice, tones with examples, how speed and pitch change the sound, batch mode, background music, project folders, troubleshooting, and a one-page cheat sheet.
 
 ## The tabs
 
 | Tab | What it does |
 |---|---|
-| **Studio** | Script, voice, preview, generate, download. |
-| **Batch** | Up to 20 scripts at once, saved to `outputs` or to `outputs/<Project>/audio` and `/srt`. |
+| **Studio** | Script, voice, optional background music, preview, generate, download. |
+| **Batch** | Up to 20 scripts at once, with optional background music, saved to `outputs` or to `outputs/<Project>/audio` and `/srt`. |
 | **Voice Lab** | Create, test, edit and delete your saved voices. |
 | **History** | Play, download, reuse or delete everything you made. |
 | **Script guide** | Instructions for ChatGPT, Claude or Gemini to write scripts for this app. |
 | **Settings** | Pronunciations, engine status, files and sharing over Wi-Fi. |
+
+## Background music
+
+Pick a track in the **Background music** panel (Studio or Batch), or click **Add music** to add your own (.mp3, .wav, .m4a, .aac, .ogg, .flac).
+
+| Your track is… | What happens |
+|---|---|
+| Shorter than the voiceover (e.g. a 30 s guitar loop under 12 minutes) | It repeats as often as needed, each repeat blended into the next, so there is no jump. |
+| Longer than the voiceover | The extra part is trimmed and the music fades out gently. |
+
+Volume is 15% by default (5 to 60%), and the music automatically dips while the voice speaks. Subtitle timing is unchanged. Only use music you have the right to use, such as the YouTube Audio Library.
 
 ## Use it from other devices
 
@@ -137,6 +149,8 @@ core/presets.py     recommended speed and pitch
 core/pipeline.py    script → MP3 + SRT
 core/projects.py    batch numbering and project folders
 core/pronounce.py   pronunciation dictionary
+core/music.py       background music library
+music/              your music tracks (kept on your PC)
 core/audio.py       joining audio, pitch shift (ffmpeg is bundled)
 tts/edge.py         Edge engine (online)
 tts/kokoro.py       Kokoro engine (offline)
@@ -147,7 +161,7 @@ Want more voices? Add them in `core/voices.py`.
 
 ## Privacy
 
-- Your voices, history and pronunciations are saved in local files on your PC. They are **not** part of this repository.
+- Your voices, history, pronunciations and music tracks are saved locally on your PC. They are **not** part of this repository.
 - **Kokoro** runs fully offline. **Edge** sends your text to Microsoft's online speech service to be voiced.
 
 ## Contributing
